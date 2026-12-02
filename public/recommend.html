@@ -8,17 +8,34 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
-  <script type="module" src="/js/nav.js"></script>
+  <script type="module" src="/js/recommend.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="site-header"></header>
   <main id="main" class="container">
     <div class="page-head">
-      <span class="eyebrow">Under construction · Spec 9</span>
-      <h1>Find a spot</h1>
-      <p>Owner: <b>Mohammad Hossari</b>. Ranked, explained recommendations by category, location and preference.</p>
-      <p class="muted small">Build spec and API contract: <code>docs/TASKS.md</code></p>
+      <span class="eyebrow">Recommendation engine</span>
+      <h1>Find the best spot right now</h1>
+      <p>Tell us what you need. We rank matching resources by current conditions, report freshness, your preference and location, and explain every score.</p>
+    </div>
+    <div class="rec-layout">
+      <form class="card" id="rec-form" novalidate>
+        <fieldset>
+          <legend>What are you looking for?</legend>
+          <div class="choice-group" id="cat-choices"></div>
+        </fieldset>
+        <div class="field">
+          <label for="building">Preferred location</label>
+          <select id="building" name="building"><option value="Any">Any building</option></select>
+        </div>
+        <fieldset>
+          <legend>Most important to you</legend>
+          <div class="choice-group" id="pref-choices"></div>
+        </fieldset>
+        <button class="btn btn--primary btn--block" type="submit">Recommend</button>
+      </form>
+      <section aria-live="polite" id="rec-results"><div class="empty">Choose a category and press <b>Recommend</b>.</div></section>
     </div>
   </main>
   <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>

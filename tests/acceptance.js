@@ -161,6 +161,39 @@ function expect(cond, msg) {
     await admin('/api/reports/1', { method: 'PATCH', body: { hidden: false } });
   });
 
+  await check('Recommendations: quiet study areas ranked, Unknown scored 0, every score explained', async () => {
+    const r = await visitor('/api/recommendations?category=study_area&building=Any&preference=quiet');
+    const res = r.data.results;
+    expect(res.length >= 6 && res.every((x) => x.category === 'study_area'), 'only study areas');
+    expect(res[0].status === 'quiet', `top result should be quiet, got ${res[0].statusLabel}`);
+    for (let i = 1; i < res.length; i++) expect(res[i - 1].score >= res[i].score, 'sorted by score');
+    const unknown = res.filter((x) => x.status === 'unknown');
+    expect(unknown.length && unknown.every((x) => x.score === 0), 'Unknown must not earn condition points');
+    expect(res.every((x) => x.explanation.length >= 2), 'every result is explained');
+  });
+
+  await check('Recommendations: preferred building adds points', async () => {
+    const r = await visitor('/api/recommendations?category=printer&building=Bechtel&preference=duplex');
+    const bechtel = r.data.results.find((x) => x.building === 'Bechtel');
+    expect(bechtel && bechtel.explanation.some((e) => /preferred building/.test(e)), 'building bonus explained');
+  });
+
+  await check('Recommendations: invalid input is rejected (400)', async () => {
+    expect((await visitor('/api/recommendations?category=printer&preference=quiet')).status === 400, 'bad preference');
+    expect((await visitor('/api/recommendations?category=spaceship')).status === 400, 'bad category');
+    expect((await visitor('/api/recommendations?category=printer&building=Mars')).status === 400, 'bad building');
+  });
+
+  await check('Dashboard: counts, favorable/unfavorable lists, chart data', async () => {
+    const r = await visitor('/api/dashboard');
+    const d = r.data;
+    expect(r.status === 200 && d.activeResources === 17, `activeResources ${d.activeResources}`);
+    expect(d.activeReports > 0 && d.observedResources > 0, 'active report counts');
+    expect(d.favorable.every((x) => x.level === 'favorable') && d.unfavorable.every((x) => x.level === 'unfavorable'), 'lists by level');
+    const cats = Object.keys(d.byCategory);
+    expect(cats.length === 4 && Array.isArray(d.activity) && d.activity.length === 8, 'chart data present');
+  });
+
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();
