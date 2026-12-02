@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Campus Pulse</title>
+  <meta name="description" content="Crowdsourced, real-time status of campus study areas, labs, printers and cafeterias.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main" class="container">
+    <div class="auth-wrap">
+      <form class="card auth-card" id="login-form" novalidate>
+        <h1>Sign in</h1>
+        <p class="muted">Sign in to report conditions and vote on reports.</p>
+        <div id="form-error"></div>
+        <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required></div>
+        <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="current-password" required></div>
+        <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+        <p class="small" style="margin-top:1rem">New here? <a href="/register.html" id="register-link">Create an account</a></p>
+        <div class="demo-accounts"><b>Demo accounts</b><br>Admin: <code>admin@campuspulse.test</code> / <code>Admin123!</code><br>Student: <code>sara@campuspulse.test</code> / <code>Student123!</code></div>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
+</body>
+</html>

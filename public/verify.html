@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify email · Campus Pulse</title>
+  <meta name="description" content="Crowdsourced, real-time status of campus study areas, labs, printers and cafeterias.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/verify.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main" class="container">
+    <div class="auth-wrap">
+      <form class="card auth-card" id="verify-form" novalidate>
+        <span class="eyebrow">Step 2 of 2</span>
+        <h1>Check your inbox</h1>
+        <p class="muted" id="verify-intro">We sent a 6-digit code to your AUB email. It expires in 10 minutes.</p>
+        <div id="form-error"></div>
+        <div class="field">
+          <label for="code">Verification code</label>
+          <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="123456" class="code-input">
+          <p class="hint">Can&rsquo;t find it? Check your Junk folder.</p>
+        </div>
+        <button class="btn btn--primary btn--block" type="submit">Verify &amp; sign in</button>
+        <button class="btn btn--ghost btn--block" type="button" id="resend" style="margin-top:.6rem">Resend code</button>
+        <p class="small" style="margin-top:1rem"><a href="/register.html">Use a different email</a></p>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
+</body>
+</html>

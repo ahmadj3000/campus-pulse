@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Campus Pulse</title>
+  <meta name="description" content="Crowdsourced, real-time status of campus study areas, labs, printers and cafeterias.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main" class="container">
+    <div class="page-head"><h1>Administration</h1><p>Manage resources and moderate reports.</p></div>
+    <div class="tabs" role="tablist" aria-label="Admin sections">
+      <button role="tab" id="tab-res" aria-selected="true" aria-controls="panel-res">Resources</button>
+      <button role="tab" id="tab-rep" aria-selected="false" aria-controls="panel-rep">Reports</button>
+    </div>
+    <section id="panel-res" role="tabpanel" aria-labelledby="tab-res">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:1rem;flex-wrap:wrap">
+        <p class="muted" style="margin:0">Inactive resources are hidden from students and can&rsquo;t receive reports.</p>
+        <button class="btn btn--primary" id="add-resource" type="button">+ Add resource</button>
+      </div>
+      <div class="card table-wrap" id="res-table"></div>
+    </section>
+    <section id="panel-rep" role="tabpanel" aria-labelledby="tab-rep" hidden>
+      <div class="field" style="max-width:260px">
+        <label for="rep-filter">Show</label>
+        <select id="rep-filter"><option value="">All reports</option><option value="disputed">Disputed reports</option><option value="hidden">Hidden reports</option></select>
+      </div>
+      <div class="card table-wrap" id="rep-table"></div>
+    </section>
+    <dialog id="res-dialog" aria-labelledby="res-dialog-title">
+      <form id="res-form" method="dialog" novalidate>
+        <div class="dialog-body">
+          <h2 id="res-dialog-title">Add resource</h2>
+          <div class="alert alert--error" id="res-form-error" hidden role="alert"></div>
+          <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" name="name" required maxlength="120"></div>
+          <div class="grid grid-2">
+            <div class="field"><label for="f-category">Category</label><select id="f-category" name="category" required></select></div>
+            <div class="field"><label for="f-building">Building</label><select id="f-building" name="building" required></select></div>
+          </div>
+          <div class="field"><label for="f-description">Description</label><textarea id="f-description" name="description" maxlength="500"></textarea></div>
+          <div class="field"><label for="f-capacity">Capacity <span class="hint">(optional)</span></label><input type="number" id="f-capacity" name="capacity" min="0" max="5000"></div>
+          <fieldset><legend>Features</legend><div class="choice-group" id="f-features"></div></fieldset>
+          <label class="checkbox"><input type="checkbox" id="f-active" name="is_active" checked> Active</label>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn btn--ghost" type="button" id="res-cancel">Cancel</button>
+          <button class="btn btn--primary" type="submit" id="res-save">Save</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
+</body>
+</html>

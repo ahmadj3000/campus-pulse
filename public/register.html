@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up · Campus Pulse</title>
+  <meta name="description" content="Crowdsourced, real-time status of campus study areas, labs, printers and cafeterias.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main" class="container">
+    <div class="auth-wrap">
+      <form class="card auth-card" id="register-form" novalidate>
+        <h1>Create an account</h1>
+        <p class="muted">Campus Pulse is open to AUB students.</p>
+        <div id="form-error"></div>
+        <div class="field"><label for="name">Name</label><input type="text" id="name" name="name" autocomplete="name" required minlength="2" maxlength="80"></div>
+        <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required placeholder="abc12@mail.aub.edu" pattern="[A-Za-z]{3}[0-9]{2}@mail\.aub\.edu" aria-describedby="email-hint"><p class="hint" id="email-hint">AUB students only: your @mail.aub.edu address.</p></div>
+        <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="new-password" required minlength="8" aria-describedby="pw-hint"><p class="hint" id="pw-hint">At least 8 characters.</p></div>
+        <button class="btn btn--primary btn--block" type="submit">Create account</button>
+        <p class="small" style="margin-top:1rem">Already have an account? <a href="/login.html">Sign in</a></p>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
+</body>
+</html>
