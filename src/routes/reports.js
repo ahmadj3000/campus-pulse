@@ -9,7 +9,7 @@ const { REPORT_SELECT, normalizeReport } = require('../lib/data');
 const router = express.Router();
 
 // TODO (Hussein): PUT /:id/vote and DELETE /:id/vote, community validation (spec 8).
-// Rules and response shape are in docs/TASKS.md. Use ELIGIBLE_VOTE from lib/data.js when counting.
+// Use ELIGIBLE_VOTE from lib/data.js when counting votes.
 
 // ---------- Moderation (admin only) ----------
 router.get('/', requireAdmin, async (req, res, next) => {
