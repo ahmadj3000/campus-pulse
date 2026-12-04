@@ -1,5 +1,5 @@
 // Acceptance checks for the foundation (auth, roles, estimation, admin) against a running,
-// freshly seeded server.
+// freshly seeded server. Teammates: add checks for your specs here (see docs/TASKS.md).
 //   npm run db:setup && npm start      (in one terminal)
 //   npm run test:acceptance            (in another)
 // BASE_URL can point at the deployed site too.

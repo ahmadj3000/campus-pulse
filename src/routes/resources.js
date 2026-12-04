@@ -27,6 +27,7 @@ router.get('/', async (req, res, next) => {
 
 // TODO (Hussein): GET /:id            resource details, estimate, active reports + history  (spec 4)
 // TODO (Hussein): POST /:id/reports   submit an observation                                  (spec 5)
+// See docs/TASKS.md for the exact request/response contract.
 
 // ---------- Admin: create / edit / (de)activate (spec 10) ----------
 function parseResourceBody(body) {

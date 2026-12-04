@@ -2,7 +2,7 @@
 
 A crowdsourced campus resource platform (CMPS 278). Students report the live condition of study areas, computer labs, printers and cafeterias. The app estimates each resource's current status from recent, community-validated reports and recommends the best match.
 
-> **Status:** the foundation is in place: database, auth with AUB email verification, status estimation, admin and AWS deployment. Also done: the dashboard, recommendation engine and interactive campus map. Still in progress: the directory, and resource details, reporting and voting.
+> **Status:** the foundation is in place: database, auth with AUB email verification, status estimation, admin and AWS deployment. Also done: the dashboard, recommendation engine and interactive campus map. Still in progress: the directory, and resource details, reporting and voting. See [`docs/TASKS.md`](docs/TASKS.md) for the remaining work and the API contracts.
 
 **Team:** Ahmad Jaber · Hussein Ghaddaf · Mohammad Hossari
 
@@ -71,6 +71,7 @@ deploy/                   EC2 setup/update scripts, IAM policies, AWS guide
 src/routes/               auth, resources (list + admin CRUD), reports (moderation), insights (meta, dashboard, recommendations)
 db/schema.sql, seed.sql   relational schema + seed data; db/setup.js applies both
 public/                   HTML pages, css/style.css, js/ (common.js helpers, auth, verify, admin, dashboard, recommend, map, home)
+docs/TASKS.md             remaining work + API contracts
 tests/                    unit tests + acceptance script (foundation checks)
 ```
 
