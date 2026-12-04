@@ -1,6 +1,6 @@
 # Campus Pulse: remaining work
 
-Done: database, auth, email verification, status estimation, admin, dashboard, recommendations, campus map and the deploy kit. This file is the contract for the remaining specs. Build against these endpoints and helpers, add your acceptance checks to `tests/acceptance.js`, and commit from your own GitHub account.
+The foundation is done: database, auth, email verification, status estimation, admin and deployment. This file is the contract for the remaining specs. Build against these endpoints and helpers, add your acceptance checks to `tests/acceptance.js`, and commit from your own GitHub account.
 
 **Deadline: Friday, Dec 4.** Aim to have the APIs working by Wednesday night, so Thursday is free for integration and recording.
 
@@ -31,12 +31,10 @@ Extend `GET /api/resources` in `src/routes/resources.js`:
 - Keep the existing `?all=1` (admin only).
 
 ### 2. Directory page (spec 3): `public/index.html` + `public/js/directory.js`
-The home page already shows the campus map (`public/js/home.js`), which sets `?building=` when a building is clicked. Replace the "Resource directory" placeholder card with your directory, and **filter by the selected building**: `renderMap(container, { stats: buildingStats(resources), selected, onSelect })` from `map.js` gives you the callback. You can fold `home.js` into your `directory.js`.
 - Search box (debounced) and category `<select>`. Both are labelled fields.
 - Each resource is a card: name, category, building, `statusBadge(estimate)`, and the number and age of active reports. Cards link to `/resource.html?id=…`.
 - Loading state, empty state ("No resources match"), and an error with a Retry button.
 - Must collapse to one column on a phone.
-- Page styles go in `style.css` under the "PAGE STYLES" TODO.
 
 ### 3. Details API (spec 4): `GET /api/resources/:id`
 Response:
@@ -78,15 +76,44 @@ Rules:
 - **Vote buttons:** show counts and highlight the user's own vote. They're disabled with a reason on your own report, or when `viewerHasActiveReport` is true. After voting, update the counts and the status **without reloading the page**.
 - Render comments with `el()` / `textContent` only.
 
-- After a report or vote, call `new BroadcastChannel('campus-pulse').postMessage({ type: 'changed' })`. The dashboard already listens and refreshes instantly.
-
-**Your acceptance checks to add:** the dashboard reflects a new report, unauthorized posting (401), invalid condition (400), duplicate report (429), self-vote (403), vote change Confirm→Dispute, reporter can't vote (403), and expired report visible in history but excluded.
+**Your acceptance checks to add:** unauthorized posting (401), invalid condition (400), duplicate report (429), self-vote (403), vote change Confirm→Dispute, reporter can't vote (403), and expired report visible in history but excluded.
 
 ---
 
-## Mohammad: to be assigned
+## Mohammad: UI, dashboard, recommendations, map (specs 1, 6, 9, 11)
 
-The dashboard (6), recommendations (9) and campus map (11) are done. Open items that could go to Mohammad: AWS deployment (`deploy/AWS.md`), the detailed report, the Excel sheet, video editing.
+### 1. Responsive UI (spec 1)
+- Page styles for your pages (and help Hussein with his) in `style.css`, using the existing tokens.
+- Check every page at 390 px wide: single-column cards, working hamburger menu, labelled fields, visible focus states.
+
+### 2. Dashboard API (spec 6): `GET /api/dashboard` in `src/routes/insights.js`
+Return at least:
+- `activeResources`, `activeReports`, `observedResources` (resources with ≥1 active report)
+- `favorable[]` and `unfavorable[]`, using `estimate.level`
+- `byCategory` (count of favorable/mixed/unfavorable/unknown per category)
+- `latest` reports, and report activity over the last 120 minutes
+
+### 3. Dashboard page (spec 6): `public/dashboard.html` + `public/js/dashboard.js`
+- Stat tiles, the favorable/unfavorable lists, and **at least one chart**. Draw it yourself with SVG (`svgEl`); no chart libraries.
+- Refresh with Fetch on an interval (e.g. 15 s) **without a page reload**. Bonus: listen on a `BroadcastChannel('campus-pulse')` so a report submitted in another tab updates the dashboard instantly. Ask Hussein to `postMessage` after a report or vote.
+
+### 4. Recommendation engine (spec 9): `src/lib/recommend.js` + `GET /api/recommendations?category=&building=&preference=`
+- Input: a category, a building or `Any`, and a category-relevant preference from `PREFERENCES[category]`. An invalid preference returns `400`.
+- Rank only active resources in that category. Score each one, e.g. out of 100: current condition (`estimate.score`), freshness of the newest report, preference match (current status matches, or the resource has the feature), and preferred building.
+- **Unknown status must earn 0 condition points.** It must never count as favorable.
+- Every result includes an `explanation: [...]` array showing each component's points.
+- Add unit tests in `tests/unit.test.js`. At minimum: Unknown ranks below a known favorable resource, and building + feature bonuses apply.
+
+### 5. Recommendation page (spec 9): `public/recommend.html` + `public/js/recommend.js`
+- A form with category choices, a building `<select>` and preference choices that change with the category.
+- Results as ranked cards showing the score, the status badge, freshness and the explanation list.
+
+### 6. Creative extension (spec 11): interactive campus map
+- An SVG campus with the six `BUILDINGS`. Each building is colored by the average current score of its resources.
+- Clicking a building (or pressing Enter/Space on it) filters the directory to that building. Coordinate with Hussein on the directory page: e.g. a `?building=` URL param and an `onSelect` callback.
+- Make it keyboard-accessible (`tabindex`, `role="button"`, `aria-pressed`) and include a legend.
+
+**Your acceptance checks to add:** correct recommendations (top result favorable, Unknown scored 0), an invalid preference returns 400, and the dashboard reflects a new report.
 
 ---
 

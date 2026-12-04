@@ -8,28 +8,17 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
-  <script type="module" src="/js/home.js"></script>
+  <script type="module" src="/js/nav.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="site-header"></header>
   <main id="main" class="container">
     <div class="page-head">
-      <span class="eyebrow">Live campus conditions · last 120 min</span>
-      <h1>What&rsquo;s it like on campus right now?</h1>
-      <p>Pick a building on the map to see how its study areas, labs, printers and cafeterias are doing.</p>
-    </div>
-    <div class="grid grid-2" style="align-items:start">
-      <section class="card" aria-labelledby="map-title">
-        <div class="card-title"><h2 id="map-title">Campus map</h2><span class="muted small">Tap a building</span></div>
-        <div id="map"></div>
-      </section>
-      <section class="card" aria-live="polite" id="building-panel">
-        <span class="eyebrow">Under construction · Spec 3 (Hussein)</span>
-        <h2>Resource directory</h2>
-        <p class="muted">Search, category filter and resource cards go here. The map already sets <code>?building=</code>; the directory should filter by it.</p>
-        <div id="selection"></div>
-      </section>
+      <span class="eyebrow">Under construction · Spec 3 + campus map (spec 11, Mohammad)</span>
+      <h1>Resource directory</h1>
+      <p>Owner: <b>Hussein Ghaddaf</b>. Searchable, filterable list of campus resources with live status cards.</p>
+      <p class="muted small">Build spec and API contract: <code>docs/TASKS.md</code></p>
     </div>
   </main>
   <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
