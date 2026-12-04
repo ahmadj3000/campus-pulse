@@ -80,18 +80,19 @@ tests/                    unit tests + acceptance script (all spec 14 cases)
 |---|------|-------|--------|
 | 1 | Responsive site, accessible nav, loading states, clear errors | Ahmad | ✅ |
 | 2 | Sign up / in / out (AUB emails only, verified via SQS → Lambda → SES), bcrypt, MySQL sessions, roles | Ahmad | ✅ |
-| 3 | Resource directory, search + category filter, building filter from the map | Ahmad | ✅ |
-| 4 | Resource details: info, estimated status, latest valid reports, history, reporting form | Ahmad | ✅ |
-| 5 | Crowdsourced observations: category-specific conditions, invalid-condition and 10-minute duplicate rejection | Ahmad | ✅ |
-| 6 | Dashboard: counts, favorable/unfavorable, 2 SVG charts, live Fetch updates | Ahmad | ✅ |
+| 3 | Resource directory, search + category filter, building filter from the map | Mohammad | ✅ |
+| 4 | Resource details: info, estimated status, latest valid reports, history, reporting form | Mohammad | ✅ |
+| 5 | Crowdsourced observations: category-specific conditions, invalid-condition and 10-minute duplicate rejection | Mohammad | ✅ |
+| 6 | Dashboard: counts, favorable/unfavorable, 2 SVG charts, live Fetch updates | Hussein | ✅ |
 | 7 | Freshness, expiry, Unknown status | Ahmad | ✅ `src/lib/estimate.js` |
-| 8 | Community validation: confirm/dispute, one changeable vote, no self-votes, reporters can't vote on the same resource | Ahmad | ✅ |
-| 9 | Recommendation engine: ranked, explained, Unknown never favorable | Ahmad | ✅ `src/lib/recommend.js` |
+| 8 | Community validation: confirm/dispute, one changeable vote, no self-votes, reporters can't vote on the same resource | Mohammad | ✅ |
+| 9 | Recommendation engine: ranked, explained, Unknown never favorable | Hussein | ✅ `src/lib/recommend.js` |
 | 10 | Admin: add/edit/deactivate resources, moderate reports, server-enforced roles | Ahmad | ✅ |
-| 11 | Creative extension: interactive campus map (home page, sets `?building=`) | Ahmad | ✅ `public/js/map.js` |
+| 11 | Creative extension: interactive campus map (home page, sets `?building=`) | Hussein | ✅ `public/js/map.js` |
 | 12 | Express + MySQL, validation, secure sessions, safe rendering | Ahmad | ✅ |
 | 13 | Relational schema + seed scripts | Ahmad | ✅ |
-| 14 | Acceptance cases | Ahmad | ✅ `tests/acceptance.js` |
+| 14 | Acceptance cases | Ahmad, Mohammad | ✅ `tests/acceptance.js` |
+| – | AWS deployment (EC2, nginx, HTTPS) + email verification (SQS → Lambda → SES) | Ahmad | ✅ `deploy/`, `lambda/` |
 
 ## Design
 
