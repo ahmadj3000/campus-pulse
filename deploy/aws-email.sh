@@ -158,7 +158,7 @@ MYIP=$(curl -s https://checkip.amazonaws.com)
 aws ec2 authorize-security-group-ingress --group-name campus-pulse-web --protocol tcp --port 22 --cidr "$MYIP/32" >/dev/null 2>&1 || true
 ssh -i "$KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 "ubuntu@$IP" \
   "sudo sed -i 's|^SQS_QUEUE_URL=.*|SQS_QUEUE_URL=$Q_URL|; s|^AWS_REGION=.*|AWS_REGION=$REGION|' /opt/campus-pulse/.env \
-   && grep -q '^SQS_QUEUE_URL=$Q_URL' /opt/campus-pulse/.env && sudo systemctl restart campus-pulse && sleep 2 \
+   && sudo grep -q '^SQS_QUEUE_URL=$Q_URL' /opt/campus-pulse/.env && sudo systemctl restart campus-pulse && sleep 2 \
    && curl -fsS http://127.0.0.1:3000/api/meta >/dev/null && echo '  app restarted with SQS_QUEUE_URL set'"
 
 # ---- 7. End-to-end test ------------------------------------------------------
