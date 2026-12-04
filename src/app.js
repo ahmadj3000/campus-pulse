@@ -8,10 +8,19 @@ const { requireAdminPage } = require('./middleware/auth');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
+// Is the site served over HTTPS? (COOKIE_SECURE=false means plain HTTP, e.g. a bare EC2 IP)
+const httpsOnly = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd;
 
-if (isProd) app.set('trust proxy', 1); // behind Railway/Render proxy
+if (isProd) app.set('trust proxy', 1); // behind the nginx reverse proxy
 
-app.use(helmet());
+app.use(
+  helmet({
+    // Only ask browsers to upgrade to HTTPS when the site actually has HTTPS;
+    // on plain HTTP this would make every CSS/JS request fail.
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: httpsOnly ? [] : null } },
+    strictTransportSecurity: httpsOnly,
+  })
+);
 app.use(express.json({ limit: '20kb' }));
 
 // Server-side sessions stored in MySQL
@@ -28,7 +37,7 @@ app.use(
       httpOnly: true,
       sameSite: 'lax',
       // HTTPS-only cookies in production. Set COOKIE_SECURE=false only if the site is served over plain HTTP.
-      secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProd,
+      secure: httpsOnly,
       maxAge: 1000 * 60 * 60 * 8,
     },
   })
