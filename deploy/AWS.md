@@ -1,5 +1,23 @@
 # Deploying Campus Pulse on AWS
 
+## Fastest: one command (no clicking, no SSH)
+
+1. Sign in to the AWS console and set the region (top right) to **Europe (Frankfurt) eu-central-1**.
+2. Open **CloudShell** (the `>_` icon in the top bar).
+3. Run:
+   ```bash
+   git clone https://github.com/ahmadj3000/campus-pulse.git && bash campus-pulse/deploy/aws-launch.sh
+   ```
+4. Wait 5–10 minutes. It prints the live URL (`http://<elastic-ip>`).
+
+This launches a t3.micro Ubuntu instance that installs Node, MySQL, nginx and the app on first boot (`deploy/setup-ec2.sh`), opens ports 80/443 and attaches an Elastic IP. Verification codes are written to the app log until email is set up (sections 1–3 below). Then rerun with `SQS_QUEUE_URL=...` after `bash campus-pulse/deploy/aws-teardown.sh`, or follow section 4.
+
+To delete everything after grading: `bash campus-pulse/deploy/aws-teardown.sh`.
+
+---
+
+## Full manual setup (with emailed verification codes)
+
 ```
                     ┌──────────── EC2 (Ubuntu 24.04, t3.micro) ────────────┐
  Browser ──HTTPS──▶ │ nginx :80/:443 ──▶ Node/Express :3000 ──▶ MySQL 8    │

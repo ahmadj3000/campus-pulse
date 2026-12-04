@@ -32,11 +32,13 @@ if ! swapon --show | grep -q /swapfile; then
 fi
 
 log "Installing packages (Node 22, MySQL, nginx)"
-sudo apt-get update -y
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates curl git nginx mysql-server openssl
+# wait (up to 10 min) for Ubuntu's first-boot automatic updates to release the package lock
+APT="-o DPkg::Lock::Timeout=600"
+sudo apt-get $APT update -y
+sudo DEBIAN_FRONTEND=noninteractive apt-get $APT install -y ca-certificates curl git nginx mysql-server openssl
 if ! command -v node >/dev/null || [[ "$(node -v)" != v22* ]]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-  sudo apt-get install -y nodejs
+  sudo apt-get $APT install -y nodejs
 fi
 sudo systemctl enable --now mysql nginx
 
@@ -137,7 +139,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 if [[ -n "$DOMAIN" && -n "$CERT_EMAIL" ]]; then
   log "Getting a Let's Encrypt certificate for $DOMAIN"
-  sudo apt-get install -y certbot python3-certbot-nginx
+  sudo apt-get $APT install -y certbot python3-certbot-nginx
   sudo certbot --nginx -d "$DOMAIN" -m "$CERT_EMAIL" --agree-tos --non-interactive --redirect
 fi
 
