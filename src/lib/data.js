@@ -64,6 +64,37 @@ async function resourcesWithEstimates({ includeInactive = false } = {}) {
 }
 
 /** All reports for one resource (history), with vote totals and the viewer's own vote. */
+/** Does this user have an active (non-hidden, <=120 min) report on this resource? */
+async function hasActiveReport(userId, resourceId) {
+  const [rows] = await pool.query(
+    `SELECT 1 FROM reports WHERE user_id = ? AND resource_id = ? AND is_hidden = 0
+       AND created_at >= UTC_TIMESTAMP() - INTERVAL ? MINUTE LIMIT 1`,
+    [userId, resourceId, REPORT_TTL_MINUTES]
+  );
+  return rows.length > 0;
+}
+
+async function reportsForResource(resourceId, viewerId, { includeHidden = false, limit = 50 } = {}) {
+  const [rows] = await pool.query(
+    `${REPORT_SELECT}
+     WHERE r.resource_id = ? ${includeHidden ? '' : 'AND r.is_hidden = 0'}
+     GROUP BY r.id
+     ORDER BY r.created_at DESC
+     LIMIT ?`,
+    [resourceId, limit]
+  );
+  const reports = rows.map(normalizeReport);
+  if (viewerId && reports.length) {
+    const [mine] = await pool.query(
+      'SELECT report_id, vote FROM votes WHERE user_id = ? AND report_id IN (?)',
+      [viewerId, reports.map((r) => r.id)]
+    );
+    const byId = new Map(mine.map((m) => [m.report_id, m.vote]));
+    for (const r of reports) r.my_vote = byId.get(r.id) || null;
+  }
+  return reports;
+}
+
 module.exports = {
   ELIGIBLE_VOTE,
   REPORT_SELECT,
@@ -71,4 +102,6 @@ module.exports = {
   normalizeResource,
   activeReportsByResource,
   resourcesWithEstimates,
+  reportsForResource,
+  hasActiveReport,
 };

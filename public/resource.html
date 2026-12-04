@@ -8,18 +8,13 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
-  <script type="module" src="/js/nav.js"></script>
+  <script type="module" src="/js/resource.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="site-header"></header>
   <main id="main" class="container">
-    <div class="page-head">
-      <span class="eyebrow">Under construction · Specs 4, 5, 8</span>
-      <h1>Resource details</h1>
-      <p>Owner: <b>Hussein Ghaddaf</b>. Resource info, estimated status, latest valid reports, the reporting form and confirm/dispute voting.</p>
-      <p class="muted small">Build spec and API contract: <code>docs/TASKS.md</code></p>
-    </div>
+    <div id="resource-root"><div class="loading" role="status"><span class="spinner" aria-hidden="true"></span>Loading resource…</div></div>
   </main>
   <footer class="site-footer"><div class="container">Campus Pulse · CMPS 278 · Reports expire after 120 minutes</div></footer>
 </body>

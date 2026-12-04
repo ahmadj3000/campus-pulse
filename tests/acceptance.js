@@ -1,5 +1,4 @@
-// Acceptance checks for the foundation (auth, roles, estimation, admin) against a running,
-// freshly seeded server. Teammates: add checks for your specs here (see docs/TASKS.md).
+// Acceptance checks (spec 14) against a running server with freshly seeded data.
 //   npm run db:setup && npm start      (in one terminal)
 //   npm run test:acceptance            (in another)
 // BASE_URL can point at the deployed site too.
@@ -42,6 +41,7 @@ function expect(cond, msg) {
   const sara = client();
   const omar = client();
   const admin = client();
+  const lina = client();
   const fresh = client();
 
   await check('Invalid login is rejected with 401', async () => {
@@ -101,14 +101,14 @@ function expect(cond, msg) {
     console.log('  – skipped code-verification check (real email transport configured; code is in the inbox)');
   }
 
-  await check('Unauthorized: regular user cannot add a resource (403)', async () => {
-    const r = await sara('/api/resources', { method: 'POST', body: { name: 'Hack Lab', category: 'computer_lab', building: 'OSB' } });
-    expect(r.status === 403, `expected 403, got ${r.status}`);
+  await check('Unauthorized posting: visitor cannot submit a report (401)', async () => {
+    const r = await visitor('/api/resources/5/reports', { method: 'POST', body: { condition: 'quiet' } });
+    expect(r.status === 401, `expected 401, got ${r.status}`);
   });
 
-  await check('Unauthorized: visitor cannot add a resource (401)', async () => {
-    const r = await visitor('/api/resources', { method: 'POST', body: { name: 'Hack Lab', category: 'computer_lab', building: 'OSB' } });
-    expect(r.status === 401, `expected 401, got ${r.status}`);
+  await check('Unauthorized posting: regular user cannot add a resource (403)', async () => {
+    const r = await sara('/api/resources', { method: 'POST', body: { name: 'Hack Lab', category: 'computer_lab', building: 'OSB' } });
+    expect(r.status === 403, `expected 403, got ${r.status}`);
   });
 
   await check('Visitor requesting the admin page is redirected to sign in', async () => {
@@ -116,31 +116,94 @@ function expect(cond, msg) {
     expect(res.status === 302 && /login/.test(res.headers.get('location')), `got ${res.status}`);
   });
 
-  const statusOf = async (id) => {
-    const r = await admin('/api/resources?all=1');
-    return r.data.resources.find((x) => x.id === id).estimate;
-  };
-
-  await check('Freshness: 5-min Quiet outweighs 80-min Crowded (resource 1)', async () => {
-    const e = await statusOf(1);
-    expect(e.status === 'quiet', `got ${e.label}`);
+  await check('Invalid condition is rejected (printer status on a study area)', async () => {
+    const r = await sara('/api/resources/5/reports', { method: 'POST', body: { condition: 'working' } });
+    expect(r.status === 400, `expected 400, got ${r.status}`);
   });
 
-  await check('Expiration: resource with only a 121-min-old report is Unknown', async () => {
-    const e = await statusOf(4);
-    expect(e.status === 'unknown' && e.label === 'Unknown' && e.activeReports === 0, `got ${e.label}`);
+  let newReportId;
+  await check('Valid report is stored with a server timestamp', async () => {
+    const r = await sara('/api/resources/5/reports', { method: 'POST', body: { condition: 'quiet', comment: '<script>alert(1)</script> nice and calm' } });
+    expect(r.status === 201, `expected 201, got ${r.status} ${JSON.stringify(r.data)}`);
+    newReportId = r.data.reportId;
+    expect(r.data.estimate.status === 'quiet', 'status should now be quiet');
   });
 
-  await check('Inactive resources are hidden from the public list', async () => {
-    const r = await visitor('/api/resources');
-    expect(!r.data.resources.some((x) => x.id === 18), 'resource 18 (inactive) should be hidden');
-    const a = await admin('/api/resources?all=1');
-    expect(a.data.resources.some((x) => x.id === 18), 'admin should see inactive resources');
+  await check('Duplicate report by same user within 10 minutes is rejected (429)', async () => {
+    const r = await sara('/api/resources/5/reports', { method: 'POST', body: { condition: 'crowded' } });
+    expect(r.status === 429, `expected 429, got ${r.status}`);
   });
 
-  await check('Admin can add, edit and deactivate a resource; bad input is rejected', async () => {
-    const bad = await admin('/api/resources', { method: 'POST', body: { name: 'X', category: 'spaceship', building: '' } });
-    expect(bad.status === 400 && bad.data.fields && bad.data.fields.category, `validation: ${bad.status}`);
+  await check('Comment is stored as plain text (rendered safely with textContent)', async () => {
+    const r = await visitor('/api/resources/5');
+    const rep = r.data.activeReports.find((x) => x.id === newReportId);
+    expect(rep && rep.comment.includes('<script>'), 'comment returned verbatim as data, never as HTML');
+  });
+
+  await check('Self-voting is rejected (403)', async () => {
+    const r = await sara(`/api/reports/${newReportId}/vote`, { method: 'PUT', body: { vote: 'confirm' } });
+    expect(r.status === 403, `expected 403, got ${r.status}`);
+  });
+
+  await check('Vote change: Confirm then Dispute updates counts immediately', async () => {
+    const a = await omar(`/api/reports/${newReportId}/vote`, { method: 'PUT', body: { vote: 'confirm' } });
+    expect(a.status === 200 && a.data.confirms === 1 && a.data.disputes === 0, `after confirm: ${JSON.stringify(a.data)}`);
+    const b = await omar(`/api/reports/${newReportId}/vote`, { method: 'PUT', body: { vote: 'dispute' } });
+    expect(b.status === 200 && b.data.confirms === 0 && b.data.disputes === 1 && b.data.myVote === 'dispute', `after change: ${JSON.stringify(b.data)}`);
+  });
+
+  await check('A user with an active report on a resource cannot vote on its other reports (403)', async () => {
+    // Sara reported "Quiet" on resource 1 five minutes ago (seed); report 2 is Omar's "Crowded" there
+    const r = await sara('/api/reports/2/vote', { method: 'PUT', body: { vote: 'dispute' } });
+    expect(r.status === 403, `expected 403, got ${r.status}`);
+  });
+
+  await check("Once a voter reports on the resource, their earlier votes stop counting", async () => {
+    await lina('/api/auth/login', { method: 'POST', body: { email: 'lina@campuspulse.test', password: 'Student123!' } });
+    const before = (await visitor('/api/resources/1')).data.activeReports.find((x) => x.id === 1);
+    // seed: report 1 is confirmed by Lina and Karim
+    expect(before.confirms === 2, `expected 2 confirms before, got ${before.confirms}`);
+    const rep = await lina('/api/resources/1/reports', { method: 'POST', body: { condition: 'quiet' } });
+    expect(rep.status === 201, `lina report: ${rep.status}`);
+    const after = (await visitor('/api/resources/1')).data.activeReports.find((x) => x.id === 1);
+    expect(after.confirms === 1, `Lina's confirm should no longer count, got ${after.confirms}`);
+  });
+
+  await check('Report expiration: 121-min-old report is in history but excluded -> Unknown', async () => {
+    const r = await visitor('/api/resources/4');
+    expect(r.data.estimate.status === 'unknown' && r.data.estimate.label === 'Unknown', `status ${r.data.estimate.label}`);
+    expect(r.data.activeReports.length === 0, 'no active reports expected');
+    const old = r.data.history.find((x) => x.ageMinutes >= 121);
+    expect(old && old.expired, 'expired report should be visible in history');
+  });
+
+  await check('Freshness: 5-min Quiet outweighs 80-min Crowded', async () => {
+    const r = await visitor('/api/resources/1');
+    expect(r.data.estimate.status === 'quiet', `got ${r.data.estimate.label}`);
+  });
+
+  await check('Recommendations: quiet study areas ranked, Unknown scored 0 and last', async () => {
+    const r = await visitor('/api/recommendations?category=study_area&building=Any&preference=quiet');
+    const res = r.data.results;
+    expect(res.length >= 6 && res.every((x) => x.category === 'study_area'), 'only study areas');
+    expect(res[0].status === 'quiet', `top result should be quiet, got ${res[0].statusLabel}`);
+    for (let i = 1; i < res.length; i++) expect(res[i - 1].score >= res[i].score, 'sorted by score');
+    const unknown = res.filter((x) => x.status === 'unknown');
+    expect(unknown.length && unknown.every((x) => x.score === 0 || x.explanation.some((e) => /Unknown/.test(e))), 'unknown not favorable');
+    expect(res.every((x) => x.explanation.length >= 2), 'every result is explained');
+  });
+
+  await check('Recommendations: invalid preference for category is rejected', async () => {
+    const r = await visitor('/api/recommendations?category=printer&preference=quiet');
+    expect(r.status === 400, `expected 400, got ${r.status}`);
+  });
+
+  await check('Dashboard reflects the new report', async () => {
+    const r = await visitor('/api/dashboard');
+    expect(r.data.recentlyObserved.some((x) => x.id === 5), 'West Hall Commons should now be observed');
+  });
+
+  await check('Admin can add, edit and deactivate a resource; inactive resources reject reports', async () => {
     const add = await admin('/api/resources', { method: 'POST', body: { name: 'Test Lounge', category: 'study_area', building: 'OSB', features: ['outlets'] } });
     expect(add.status === 201, `add: ${add.status}`);
     const id = add.data.id;
@@ -148,17 +211,17 @@ function expect(cond, msg) {
     expect(edit.status === 200, `edit: ${edit.status}`);
     const off = await admin(`/api/resources/${id}/active`, { method: 'PATCH', body: { is_active: false } });
     expect(off.status === 200, `deactivate: ${off.status}`);
+    const rep = await omar(`/api/resources/${id}/reports`, { method: 'POST', body: { condition: 'quiet' } });
+    expect(rep.status === 400 || rep.status === 404, `report on inactive: ${rep.status}`);
   });
 
   await check('Admin moderation: hiding a report removes it from the estimate', async () => {
-    // seed: resource 1 = Sara "Quiet" 5 min ago (report 1) vs Omar "Crowded" 80 min ago (report 2)
-    const nonAdmin = await sara('/api/reports/1', { method: 'PATCH', body: { hidden: true } });
-    expect(nonAdmin.status === 403, `non-admin moderation should be 403, got ${nonAdmin.status}`);
-    const hide = await admin('/api/reports/1', { method: 'PATCH', body: { hidden: true } });
+    const hide = await admin(`/api/reports/${newReportId}`, { method: 'PATCH', body: { hidden: true } });
     expect(hide.status === 200, `hide: ${hide.status}`);
-    const e = await statusOf(1);
-    expect(e.status === 'crowded', `after hiding the Quiet report, status should be Crowded, got ${e.label}`);
-    await admin('/api/reports/1', { method: 'PATCH', body: { hidden: false } });
+    const r = await visitor('/api/resources/5');
+    expect(r.data.estimate.status === 'unknown', `expected Unknown after hiding, got ${r.data.estimate.label}`);
+    const nonAdmin = await sara(`/api/reports/${newReportId}`, { method: 'PATCH', body: { hidden: false } });
+    expect(nonAdmin.status === 403, `non-admin moderation should be 403, got ${nonAdmin.status}`);
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

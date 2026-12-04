@@ -2,7 +2,9 @@
 
 A crowdsourced campus resource platform (CMPS 278). Students report the live condition of study areas, computer labs, printers and cafeterias. The app estimates each resource's current status from recent, community-validated reports and recommends the best match.
 
-> **Status:** the foundation is in place: database, auth with AUB email verification, status estimation, admin and AWS deployment. The directory, details/reporting/voting, dashboard, recommendations and campus map are in progress. **Team:** Ahmad Jaber · Hussein Ghaddaf · Mohammad Hossari
+> **Status:** all specs are implemented: auth with AUB email verification, directory, details, reporting, voting, status estimation, dashboard, recommendations, campus map, admin and AWS deployment.
+
+**Team:** Ahmad Jaber · Hussein Ghaddaf · Mohammad Hossari
 
 **Stack:** HTML5, CSS3, vanilla JavaScript (DOM + Fetch, ES modules) · Node.js + Express (REST JSON API) · MySQL. No React/Vue/Angular/Bootstrap and no chart libraries (charts are hand-drawn SVG).
 
@@ -32,7 +34,7 @@ New sign-ups must use an AUB student email (3 letters + 2 digits, e.g. `abc12@ma
 ### Tests
 
 ```bash
-npm test                    # unit tests: estimation algorithm + validation
+npm test                    # unit tests: estimation + recommendation algorithms, validation
 npm run test:acceptance     # acceptance checks against a running, freshly seeded server
 BASE_URL=https://your-app.example npm run test:acceptance   # against the deployed site
 ```
@@ -61,35 +63,35 @@ src/middleware/auth.js    requireAuth / requireAdmin (server-side role enforceme
 src/lib/catalog.js        categories, valid conditions, features, preferences, constants
 src/lib/estimate.js       freshness- and vote-weighted status estimation
 src/lib/data.js           shared SQL queries (estimates, eligible-vote counting)
+src/lib/recommend.js      recommendation scoring + explanations
 src/lib/verification.js   sign-up codes (issue, hash, check, cooldown)
 src/lib/mailer.js         queues emails on SQS (console fallback locally)
 lambda/email-worker/      SQS-triggered Lambda that sends email via SES
 deploy/                   EC2 setup/update scripts, IAM policies, AWS guide
-src/routes/               auth, resources (list + admin CRUD), reports (moderation), insights (meta)
+src/routes/               auth, resources (directory, details, reporting, admin CRUD), reports (voting + moderation), insights (meta, dashboard, recommendations)
 db/schema.sql, seed.sql   relational schema + seed data; db/setup.js applies both
-public/                   HTML pages, css/style.css, js/ (common.js helpers, auth, verify, admin)
-docs/TASKS.md             remaining work + API contracts
-tests/                    unit tests + acceptance script (foundation checks)
+public/                   HTML pages, css/style.css, js/ (common.js helpers, auth, verify, admin, directory, resource, dashboard, recommend, map)
+tests/                    unit tests + acceptance script (all spec 14 cases)
 ```
 
 ## Features by spec
 
 | # | Spec | Owner | Status |
 |---|------|-------|--------|
-| 1 | Responsive site, accessible nav, loading states, clear errors | Mohammad (base styles + nav: Ahmad) | 🚧 base done, page styles in progress |
+| 1 | Responsive site, accessible nav, loading states, clear errors | Ahmad | ✅ |
 | 2 | Sign up / in / out (AUB emails only, verified via SQS → Lambda → SES), bcrypt, MySQL sessions, roles | Ahmad | ✅ |
-| 3 | Resource directory, search + category filter | Hussein | 🚧 |
-| 4 | Resource details | Hussein | 🚧 |
-| 5 | Crowdsourced observations | Hussein | 🚧 |
-| 6 | Dashboard + chart + Fetch updates | Mohammad | 🚧 |
+| 3 | Resource directory, search + category filter, building filter from the map | Ahmad | ✅ |
+| 4 | Resource details: info, estimated status, latest valid reports, history, reporting form | Ahmad | ✅ |
+| 5 | Crowdsourced observations: category-specific conditions, invalid-condition and 10-minute duplicate rejection | Ahmad | ✅ |
+| 6 | Dashboard: counts, favorable/unfavorable, 2 SVG charts, live Fetch updates | Ahmad | ✅ |
 | 7 | Freshness, expiry, Unknown status | Ahmad | ✅ `src/lib/estimate.js` |
-| 8 | Community validation (confirm/dispute) | Hussein (vote weighting in estimation: Ahmad) | 🚧 API/UI, ✅ estimation side |
-| 9 | Recommendation engine | Mohammad | 🚧 |
+| 8 | Community validation: confirm/dispute, one changeable vote, no self-votes, reporters can't vote on the same resource | Ahmad | ✅ |
+| 9 | Recommendation engine: ranked, explained, Unknown never favorable | Ahmad | ✅ `src/lib/recommend.js` |
 | 10 | Admin: add/edit/deactivate resources, moderate reports, server-enforced roles | Ahmad | ✅ |
-| 11 | Creative extension: interactive campus map | Mohammad | 🚧 |
+| 11 | Creative extension: interactive campus map (home page, sets `?building=`) | Ahmad | ✅ `public/js/map.js` |
 | 12 | Express + MySQL, validation, secure sessions, safe rendering | Ahmad | ✅ |
 | 13 | Relational schema + seed scripts | Ahmad | ✅ |
-| 14 | Acceptance cases | Everyone (each adds theirs) | 🚧 foundation checks done |
+| 14 | Acceptance cases | Ahmad | ✅ `tests/acceptance.js` |
 
 ## Design
 
@@ -104,6 +106,17 @@ weight = 0.5 ^ (age_minutes / 30)  ×  (1 + confirms) / (1 + disputes)
 ```
 
 so a report loses half its influence every 30 minutes, and confirmations and disputes scale it up or down. A vote only counts if the voter has no active report on the same resource. This stops someone from reporting and then boosting their own view by confirming agreeing reports or disputing conflicting ones. The server also rejects new votes from such users (403). The displayed status is the condition with the largest total weight. The score (0 to 1) is the weighted average of condition scores: favorable = 1, middle = 0.5, unfavorable = 0. With no active reports the status is **Unknown**. Example: a 5-min "Quiet" report (weight 0.89) easily outweighs an 80-min "Crowded" report (weight 0.16).
+
+**Recommendations (spec 9).** Each compatible resource gets a score out of 100:
+
+| Component | Points |
+|---|---|
+| Current condition | score × 50. Unknown earns 0 |
+| Freshness of newest report | up to 15, falling linearly to 0 at 120 min |
+| Preference match (the desired condition is current, or the resource has the feature) | 25 |
+| In the preferred building | 10 |
+
+Every result lists the points it earned for each component.
 
 ## Security
 
@@ -122,11 +135,11 @@ so a report loses half its influence every 30 minutes, and confirmations and dis
 |---|---|---|---|
 | POST | `/api/auth/register`, `/api/auth/verify` `{email, code}`, `/api/auth/resend`, `/api/auth/login`, `/api/auth/logout` | – | ✅ |
 | GET | `/api/auth/me`, `/api/meta` | – | ✅ |
-| GET | `/api/resources` (admins: `?all=1` includes inactive) | – | ✅ (search/filter: 🚧) |
+| GET | `/api/resources?q=&category=&building=` (admins: `&all=1` includes inactive) | – | ✅ |
 | POST / PUT | `/api/resources`, `/api/resources/:id` | admin | ✅ |
 | PATCH | `/api/resources/:id/active` `{is_active}` | admin | ✅ |
 | GET / PATCH / DELETE | `/api/reports`, `/api/reports/:id` `{hidden}` | admin | ✅ |
-| GET | `/api/resources/:id` | – | 🚧 |
-| POST | `/api/resources/:id/reports` | user | 🚧 |
-| PUT / DELETE | `/api/reports/:id/vote` | user | 🚧 |
-| GET | `/api/dashboard`, `/api/recommendations` | – | 🚧 |
+| GET | `/api/resources/:id` | – | ✅ |
+| POST | `/api/resources/:id/reports` | user | ✅ |
+| PUT / DELETE | `/api/reports/:id/vote` | user | ✅ |
+| GET | `/api/dashboard`, `/api/recommendations?category=&building=&preference=` | – | ✅ |
