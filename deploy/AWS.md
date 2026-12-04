@@ -12,6 +12,23 @@
 
 This launches a t3.micro Ubuntu instance that installs Node, MySQL, nginx and the app on first boot (`deploy/setup-ec2.sh`), opens ports 80/443 and attaches an Elastic IP. Verification codes are written to the app log until email is set up (sections 1–3 below). Then rerun with `SQS_QUEUE_URL=...` after `bash campus-pulse/deploy/aws-teardown.sh`, or follow section 4.
 
+### Turn on emailed codes (SES → SQS → Lambda), one command
+
+In CloudShell (same folder):
+```bash
+FROM_EMAIL="you@gmail.com" RECIPIENTS="abc12@mail.aub.edu def34@mail.aub.edu" bash campus-pulse/deploy/aws-email.sh
+```
+AWS emails a verification link to each address: click them (check Junk). The script waits, then creates the queue + dead-letter queue, the Lambda worker and its trigger, gives the EC2 instance permission to queue messages, points the app at the queue and sends a test email. While SES is in sandbox mode only the verified addresses receive codes. Add `REQUEST_PRODUCTION=1` to also ask AWS to lift that.
+
+### Turn on HTTPS, one command
+
+1. Get a free subdomain at **duckdns.org** (e.g. `campuspulse-aub`) and set its IP to your Elastic IP.
+2. In CloudShell:
+   ```bash
+   ssh -i ~/campus-pulse-key.pem ubuntu@<ELASTIC_IP> 'bash /opt/campus-pulse/deploy/update.sh && sudo DOMAIN=campuspulse-aub.duckdns.org CERT_EMAIL=you@gmail.com bash /opt/campus-pulse/deploy/enable-https.sh'
+   ```
+It gets a Let's Encrypt certificate, redirects http → https and switches the app to HTTPS-only cookies.
+
 To delete everything after grading: `bash campus-pulse/deploy/aws-teardown.sh`.
 
 ---
